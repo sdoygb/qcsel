@@ -17,7 +17,20 @@ from scipy.linalg import eigh as _seigh
 
 from .fci_selected import CHEM_TOL, SelectedCI  # noqa: E402
 
-LIB = ctypes.CDLL(str(Path(__file__).resolve().parent / "fci_fast.dylib"))
+def _lib_path():
+    import os
+    env = os.environ.get("QCSEL_LIB")
+    if env:
+        return Path(env)
+    here = Path(__file__).resolve().parent
+    for name in ("fci_fast.dylib", "fci_fast.so", "fci_fast.dll"):
+        if (here / name).exists():
+            return here / name
+    raise FileNotFoundError(
+        "fci_fast library not built; run: cc -O3 -shared -fPIC -o qcsel/fci_fast.so qcsel/fci_fast.c")
+
+
+LIB = ctypes.CDLL(str(_lib_path()))
 c_u64p = ctypes.POINTER(ctypes.c_uint64)
 c_dblp = ctypes.POINTER(ctypes.c_double)
 
