@@ -14,4 +14,12 @@ jobs:
       - name: build C kernel
         run: cc -O3 -shared -fPIC -o qcsel/fci_fast.so qcsel/fci_fast.c
       - name: smoke test
-        run: QCSEL_LIB=qcsel/fci_fast.so python tests/test_smoke.py
+        run: python tests/test_smoke.py
+      - name: benchmarks
+        run: python bench/run_benchmarks.py
+      - name: table
+        run: python examples/reproduce_tables.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-results
+          path: bench/bench_results.json

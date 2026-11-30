@@ -3,4 +3,3 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
-bench/bench_results.json

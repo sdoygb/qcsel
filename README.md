@@ -1,3 +1,5 @@
+[![ci](https://github.com/sdoygb/qcsel/actions/workflows/ci.yml/badge.svg)](https://github.com/sdoygb/qcsel/actions/workflows/ci.yml)
+
 # qcsel — determinant-space selected CI
 
 A small, dependency-light selected-CI engine: it grows a determinant space from a Hartree–Fock
@@ -61,6 +63,15 @@ print(r["V_chem_var"], r["err_var"])
 
 `run_e(e_exact=None, ...)` runs without a reference and returns the history (variational energy
 and PT2 correction per iteration).
+
+## Reproducing the tables
+
+```bash
+python bench/run_benchmarks.py        # writes bench/bench_results.json
+python examples/reproduce_tables.py  # prints Table 1
+```
+
+The notebook `examples/quickstart.ipynb` runs the same comparison interactively.
 
 ## Data
 
