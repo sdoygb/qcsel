@@ -112,6 +112,15 @@ the determinant count at 1.6 mHa is non-monotonic:
 | 2.0 | 301 |
 | 3.0 | 151 |
 
+Sweeping the tolerance gives the |V|-error frontier (`bench/frontier.py`, data in
+`bench/frontier.json`):
+
+![frontier](bench/figures/frontier.png)
+
+In the weakly correlated case (R = 1.1 A) the error falls smoothly with |V|; in the strongly
+correlated case (R = 3.0 A) the space saturates quickly because the wavefunction is compact, so
+the same number of determinants buys a much lower error.
+
 ## Reproducing the tables
 
 ```bash
