@@ -65,6 +65,31 @@ print(r["V_chem_var"], r["err_var"])
 `run_e(e_exact=None, ...)` runs without a reference and returns the history (variational energy
 and PT2 correction per iteration).
 
+
+## PySCF interface
+
+`qcsel.pyscf.kernel` follows the calling convention of `pyscf.fci.direct_spin1.kernel`:
+
+```python
+import numpy as np
+from pyscf import gto, scf, ao2mo
+from qcsel.pyscf import kernel
+
+mol = gto.M(atom="O 0 0 0; H 0.757 0.587 0; H -0.757 0.587 0", basis="sto-3g", verbose=0)
+mf = scf.RHF(mol).run()
+C = mf.mo_coeff
+h1e = C.T @ mf.get_hcore() @ C
+eri = ao2mo.restore(1, ao2mo.kernel(mol, C), C.shape[1])
+
+e, civec = kernel(h1e, eri, C.shape[1], mol.nelectron, n_add=50, max_iter=80)
+print(e + mol.energy_nuc())      # total electronic + nuclear
+```
+
+`examples/pyscf_h2o.py` compares it with `pyscf.fci.direct_spin1.kernel` and reproduces the
+FCI energy to `1e-12` Ha on H2O/STO-3G (|V| = 133, the full symmetry sector).
+Without a reference energy the accuracy is controlled by `max_iter`; when a reference is known,
+stop growth by passing it (see `SelectedCI_E.run_e(e_exact=...)`).
+
 ## Reproducing the tables
 
 ```bash

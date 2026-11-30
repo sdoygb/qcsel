@@ -11,6 +11,9 @@ dependencies = ["numpy", "scipy"]
 license = {text = "MIT"}
 authors = [{name = "Ouyang, Guobin"}]
 
+[project.optional-dependencies]
+pyscf = ["pyscf>=2.0"]
+
 [tool.setuptools]
 packages = ["qcsel"]
 
