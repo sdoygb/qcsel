@@ -6,47 +6,48 @@ A small, dependency-light selected-CI engine: it grows a determinant space from 
 reference by Slater–Condon couplings, selects external determinants by an importance weight,
 and stops when the variational energy is within a tolerance of a reference.
 
-Three selectors are implemented and can be compared on the same run:
+Four weights are implemented and can be compared on the same run:
 
 | weight | definition |
 |:--|:--|
-| `pt2` (default) | $w_i = \sigma_i^2 / \lvert E - d_i\rvert$, $\sigma_i = (H_{V,\text{out}}\,c)_i$ (Epstein–Nesbet) |
-| `res` | $w_i = \lvert\sigma_i\rvert$ (residual) |
-| `gain` | exact variational lowering from the bordered $(n{+}1)$-dimensional problem |
+| `pt2` (default) | wᵢ = σᵢ² / \|E − dᵢ\|, σᵢ = (H_{V,out} c)ᵢ (Epstein–Nesbet) |
+| `res` | wᵢ = \|σᵢ\| (residual) |
+| `gain` | exact variational lowering from the bordered (n+1)-dimensional problem |
 | `dress` | PT2 with an intra-channel self-energy in the denominator |
 
 The exact-gain selector solves
-$E_i = d_i - \sum_k |b_k|^2/(e_k - E_i)$ by bisection in $(-\infty, e_0)$ on
-$F(E) = d_i - E - \sum_k |b_k|^2/(e_k - E)$, where $b = U^{\mathsf T} H_{V,i}$.
+
+    Eᵢ = dᵢ − Σₖ |bₖ|²/(eₖ − Eᵢ)
+
+by bisection in (−∞, e₀) on F(E) = dᵢ − E − Σₖ |bₖ|²/(eₖ − E), where b = Uᵀ H_{V,i}.
 
 ## Benchmarks
 
 Determinant count at chemical accuracy (1.6 mHa), same integrals and stopping criterion
-(`n_add` = 50 / 100 / 200; reproduced by `bench/run_benchmarks.py`):
+(n_add = 50 / 100 / 200; reproduced by `bench/run_benchmarks.py`):
 
 | System | PT2 | residual | exact gain | channel-dressed |
 |:--|--:|--:|--:|--:|
-| N$_2$, $R=3.0$ Å | **151** | 251 | 151 | 301 |
-| C$_2$ | **501** | 501 | 501 | 601 |
-| H$_2$O/6-31G | 2,001 | 2,001 | 2,001 | 2,201 |
+| N₂, R = 3.0 Å | **151** | 251 | 151 | 301 |
+| C₂ | **501** | 501 | 501 | 601 |
+| H₂O/6-31G | 2,001 | 2,001 | 2,001 | 2,201 |
 
-Missing weight and the determinant-count floor $k(\varepsilon)$ (number of exact-wavefunction
-determinants carrying weight $1-\varepsilon$):
+Missing weight and the determinant-count floor k(ε) (number of exact-wavefunction determinants
+carrying weight 1 − ε):
 
-| System | $\lvert V\rvert$ | $\varepsilon$ | $k(\varepsilon)$ | $\lvert V\rvert/k$ |
+| System | \|V\| | ε | k(ε) | \|V\|/k |
 |:--|--:|--:|--:|--:|
-| H$_2$O/STO-3G | 49 | $2.1\times10^{-4}$ | 26 | 1.88 |
-| C$_2$ | 501 | $4.3\times10^{-4}$ | 474 | 1.06 |
-| N$_2$, $R=3.0$ | 151 | $1.7\times10^{-3}$ | 66 | 2.29 |
+| H₂O/STO-3G | 49 | 2.1 × 10⁻⁴ | 26 | 1.88 |
+| C₂ | 501 | 4.3 × 10⁻⁴ | 474 | 1.06 |
+| N₂, R = 3.0 | 151 | 1.7 × 10⁻³ | 66 | 2.29 |
 
-N$_2$ dissociation path (STO-3G): 151, 251, 301, 151 determinants at $R = 1.1, 1.4, 2.0, 3.0$ Å
+N₂ dissociation path (STO-3G): 151, 251, 301, 151 determinants at R = 1.1, 1.4, 2.0, 3.0 Å
 (non-monotonic; peaks at the recoupling region).
 
 ## Install and use
 
 ```bash
-cd qcsel
-cc -O3 -shared -fPIC -o qcsel/fci_fast.dylib qcsel/fci_fast.c   # macOS; use -fPIC -shared on Linux
+cc -O3 -shared -fPIC -o qcsel/fci_fast.so qcsel/fci_fast.c   # Linux; macOS: fci_fast.dylib
 python bench/run_benchmarks.py
 ```
 
@@ -68,7 +69,7 @@ and PT2 correction per iteration).
 
 ```bash
 python bench/run_benchmarks.py        # writes bench/bench_results.json
-python examples/reproduce_tables.py  # prints Table 1
+python examples/reproduce_tables.py  # prints the selector table
 ```
 
 The notebook `examples/quickstart.ipynb` runs the same comparison interactively.
@@ -77,25 +78,27 @@ The notebook `examples/quickstart.ipynb` runs the same comparison interactively.
 
 Bundled integrals (spatial MO basis, `hmo`/`erimo`, chemist notation, Hartree):
 
-- `p_sym_mo_h2o.npz` — H$_2$O/STO-3G, $K=7$
-- `n2_mo_R1.1.npz`, `n2_mo_R3.0.npz` — N$_2$/STO-3G, $K=10$
-- `c2_mo.npz` — C$_2$/STO-3G, $K=10$
-- `h2o_631g_mo.npz` — H$_2$O/6-31G, $K=13$
+- `p_sym_mo_h2o.npz` — H₂O/STO-3G, K = 7
+- `n2_mo_R1.1.npz`, `n2_mo_R3.0.npz` — N₂/STO-3G, K = 10
+- `c2_mo.npz` — C₂/STO-3G, K = 10
+- `h2o_631g_mo.npz` — H₂O/6-31G, K = 13
 
-All references (full-CI energies) are in the JSON files produced by the benchmark script.
+All reference full-CI energies used for the stopping criterion are listed in
+`bench/bench_results.json` and in the companion preprint.
 
 ## Limitations
 
-- Serial; no point-group or $S^2$ symmetry.
-- The coupling table is stored per determinant; memory scales as
-  $\lvert V\rvert\times\deg$ ($\deg \approx 12{,}636$ for H$_2$O/cc-pVDZ). $10^4$ determinants need
-  about 3 GB.
-- `fci_fast.dylib` must be rebuilt for the target platform.
+- Serial; no point-group or S² symmetry.
+- The coupling table is stored per determinant; memory scales as |V| × deg
+  (deg ≈ 12,636 for H₂O/cc-pVDZ). About 10⁴ determinants need roughly 3 GB.
+- The C library must be built for the target platform (macOS `.dylib`, Linux `.so`).
 
 ## Citation
 
-If you use this code, cite the Zenodo record: *Determinant-count calibration of selected CI*
-(DOI 10.5281/zenodo.24690195).
+If you use this code, cite the companion preprint:
+
+> Ouyang, G. *Determinant-count calibration of selected CI: exact second-order selection is
+> near-optimal in the determinant basis.* Zenodo (2026). DOI 10.5281/zenodo.24690195
 
 ## License
 
