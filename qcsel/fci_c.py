@@ -23,7 +23,10 @@ def _lib_path():
     if env:
         return Path(env)
     here = Path(__file__).resolve().parent
-    for name in ("fci_fast.dylib", "fci_fast.so", "fci_fast.dll"):
+    import sys as _sys
+    order = (("fci_fast.dylib", "fci_fast.so", "fci_fast.dll") if _sys.platform == "darwin"
+             else ("fci_fast.so", "fci_fast.dll", "fci_fast.dylib"))
+    for name in order:
         if (here / name).exists():
             return here / name
     raise FileNotFoundError(
