@@ -87,8 +87,30 @@ print(e + mol.energy_nuc())      # total electronic + nuclear
 
 `examples/pyscf_h2o.py` compares it with `pyscf.fci.direct_spin1.kernel` and reproduces the
 FCI energy to `1e-12` Ha on H2O/STO-3G (|V| = 133, the full symmetry sector).
-Without a reference energy the accuracy is controlled by `max_iter`; when a reference is known,
-stop growth by passing it (see `SelectedCI_E.run_e(e_exact=...)`).
+
+When a reference energy is known, growth stops on a tolerance instead of a fixed iteration count:
+
+```python
+e, civec, info = kernel(h1e, eri, norb, nelec, e_ref=e_ref, tol=1.6e-3, return_info=True)
+# info = {"V": 151, "E_var": ..., "iterations": 4, "converged": True}
+```
+
+The spin-summed one-particle density matrix in the MO basis (trace = `nelec`) is available as
+
+```python
+from qcsel.pyscf import make_rdm1
+rdm1 = make_rdm1(civec, norb, nelec)   # agrees with pyscf.fci.make_rdm1 to 1e-15
+```
+
+`examples/pyscf_n2.py` applies the tolerance criterion along the N2/STO-3G dissociation path;
+the determinant count at 1.6 mHa is non-monotonic:
+
+| R (A) | |V| at 1.6 mHa |
+|--:|--:|
+| 1.1 | 151 |
+| 1.5 | 251 |
+| 2.0 | 301 |
+| 3.0 | 151 |
 
 ## Reproducing the tables
 

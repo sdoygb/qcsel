@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .fci_engine import SelectedCI_E
+from .fci_engine import SelectedCI_E, LIB, c_dblp, c_u64p
 
 
 def _bits(mask: int, K: int):
@@ -43,7 +43,9 @@ def _perm_sign(mask: int, K: int) -> float:
 
 
 def kernel(h1e, eri, norb, nelec, ecore: float = 0.0, n_add: int = 50,
-           max_iter: int = 80, weight: str = "pt2", verbose: bool = False):
+           max_iter: int = 80, weight: str = "pt2",
+           e_ref: float | None = None, tol: float = 1.6e-3,
+           verbose: bool = False, return_info: bool = False):
     """Run selected CI on the given integrals.
 
     Parameters
@@ -66,8 +68,16 @@ def kernel(h1e, eri, norb, nelec, ecore: float = 0.0, n_add: int = 50,
         parameter when no reference energy is given (see ``tol``).
     weight : str
         Selection weight: ``"pt2"`` (default), ``"res"``, or ``"gain"``.
+    e_ref : float, optional
+        Reference energy (electronic, plus ``ecore``). When given, growth stops
+        as soon as the variational energy is within ``tol`` of it.
+    tol : float
+        Tolerance used with ``e_ref`` (Hartree).
     verbose : bool
         Print one line per iteration.
+    return_info : bool
+        If True, also return a dict with ``V``, ``E_var``, ``iterations`` and
+        ``converged``.
 
     Returns
     -------
@@ -81,7 +91,11 @@ def kernel(h1e, eri, norb, nelec, ecore: float = 0.0, n_add: int = 50,
 
     s = SelectedCI_E(np.asarray(h1e), np.asarray(eri), int(nelec), 0.0)
     s.weight = weight
-    r = s.run_e(e_exact=None, n_add=n_add, max_iter=max_iter, verbose=verbose)
+    if e_ref is None:
+        r = s.run_e(e_exact=None, n_add=n_add, max_iter=max_iter, verbose=verbose)
+    else:
+        r = s.run_e(e_exact=float(e_ref) - float(ecore), tol=tol, n_add=n_add,
+                    max_iter=max_iter, verbose=verbose)
 
     na = nelec // 2
     nb = nelec - na
@@ -89,7 +103,45 @@ def kernel(h1e, eri, norb, nelec, ecore: float = 0.0, n_add: int = 50,
     for mask, coef in zip(r["V_masks"], r["coeffs"]):
         a, b = _bits(int(mask), norb)
         ci[cistring.str2addr(norb, na, a), cistring.str2addr(norb, nb, b)] = coef * _perm_sign(int(mask), norb)
-    return float(r["E_var"]) + float(ecore), ci
+    energy = float(r["E_var"]) + float(ecore)
+    if not return_info:
+        return energy, ci
+    info = {"V": int(r["V"]), "E_var": energy, "iterations": len(r["hist"]),
+            "converged": bool(abs(energy - e_ref) <= tol) if e_ref is not None else None}
+    return energy, ci, info
+
+
+def make_rdm1(civec, norb, nelec):
+    """Spin-summed one-particle density matrix in the spatial MO basis.
+
+    ``civec`` must be in PySCF's determinant layout (as returned by
+    :func:`kernel`). Returns an ``(norb, norb)`` array; the trace equals
+    ``nelec``.
+    """
+    from pyscf.fci import cistring
+
+    na = nelec // 2
+    nb = nelec - na
+    ci = np.asarray(civec)
+    nz = np.argwhere(np.abs(ci) > 1e-14)
+    masks = np.empty(len(nz), dtype=np.uint64)
+    coeffs = np.empty(len(nz), dtype=np.float64)
+    for k, (ai, bi) in enumerate(nz):
+        a = cistring.addr2str(norb, na, int(ai))
+        b = cistring.addr2str(norb, nb, int(bi))
+        mask = 0
+        for i in range(norb):
+            if (a >> i) & 1:
+                mask |= 1 << (2 * i)
+            if (b >> i) & 1:
+                mask |= 1 << (2 * i + 1)
+        masks[k] = mask
+        coeffs[k] = ci[ai, bi] * _perm_sign(mask, norb)
+    m = 2 * norb
+    gamma = np.zeros((m, m))
+    LIB.c_rdm_spin(masks.ctypes.data_as(c_u64p), coeffs.ctypes.data_as(c_dblp),
+                   len(masks), m, gamma.ctypes.data_as(c_dblp))
+    return gamma[0::2, 0::2] + gamma[1::2, 1::2]
 
 
 def solve_mf(mf, **kwargs):
@@ -107,4 +159,4 @@ def solve_mf(mf, **kwargs):
     return kernel(h1e, eri, C.shape[1], mol.nelectron, **kwargs)
 
 
-__all__ = ["kernel", "solve_mf"]
+__all__ = ["kernel", "make_rdm1", "solve_mf"]
