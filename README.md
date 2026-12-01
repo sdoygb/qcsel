@@ -172,7 +172,7 @@ All reference full-CI energies used for the stopping criterion are listed in
 If you use this code, cite the companion preprint:
 
 > Ouyang, G. *Determinant-count calibration of selected CI: exact second-order selection is
-> near-optimal in the determinant basis.* Zenodo (2026). DOI 10.5281/zenodo.24690195
+> near-optimal in the determinant basis.* Zenodo (2026). DOI 10.5281/zenodo.24690194 (concept, latest version)
 
 ## License
 
