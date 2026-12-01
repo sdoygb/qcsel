@@ -62,10 +62,27 @@ class SelectedCI_E(SelectedCI_C):
                 n = int(LIB.eng_nV(eng))
                 LIB.eng_add_sources(eng)
                 T = int(LIB.eng_T(eng))
-                H = np.zeros((n, n), dtype=np.float64)
-                LIB.eng_build_h(eng, n, H.ctypes.data_as(c_dblp))
-                H = 0.5 * (H + H.T)
-                if self.eig_kind == "dense" or (self.eig_kind == "auto" and n <= self.EIGH_MAX):
+                if self.eig_kind == "free" and n > 50:
+                    H = None
+                else:
+                    H = np.zeros((n, n), dtype=np.float64)
+                    LIB.eng_build_h(eng, n, H.ctypes.data_as(c_dblp))
+                    H = 0.5 * (H + H.T)
+                if self.eig_kind == "free" and n > 50:
+                    from scipy.sparse.linalg import LinearOperator, eigsh as _eigsh_op
+                    vv = np.ctypeslib.as_array(LIB.eng_vidx_ptr(eng), shape=(n,))
+                    def _mv(x):
+                        LIB.eng_sigma(eng, np.ascontiguousarray(x, dtype=np.float64).ctypes.data_as(c_dblp), n)
+                        sig = np.ctypeslib.as_array(LIB.eng_sigma_ptr(eng), shape=(T,))
+                        return sig[vv].copy()
+                    op = LinearOperator((n, n), matvec=_mv, dtype=np.float64)
+                    v0 = None
+                    if prev is not None and prev.size == n:
+                        v0 = prev
+                    ev, U = _eigsh_op(op, k=1, which='SA', v0=v0, tol=1e-10,
+                                      maxiter=max(300, 20 * n))
+                    E = float(ev[0]); c = U[:, 0].astype(np.float64)
+                elif self.eig_kind in ("dense", "free") or (self.eig_kind == "auto" and n <= self.EIGH_MAX):
                     ev, U = _seigh(H, subset_by_index=[0, 0]) if self.weight != "gain" else _seigh(H)
                     E = float(ev[0]); c = U[:, 0].astype(np.float64)
                 else:
