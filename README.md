@@ -121,6 +121,24 @@ In the weakly correlated case (R = 1.1 A) the error falls smoothly with |V|; in 
 correlated case (R = 3.0 A) the space saturates quickly because the wavefunction is compact, so
 the same number of determinants buys a much lower error.
 
+
+## Extrapolating to the PT2 limit
+
+`qcsel.extrapolate` fits the variational energies against the PT2 corrections,
+
+    E_var = E_FCI + alpha * PT2,
+
+and returns the extrapolated energy, the slope `alpha` and the fit quality:
+
+```python
+from qcsel.extrapolate import extrapolate
+r = extrapolate(E_var, PT2)   # e.g. from a sweep of e_ref/tol
+# {'E_fci': -76.24361, 'alpha': 0.98, 'r2': 0.99999, 'n': 10}
+```
+
+`alpha` close to 1 means that `E_var + PT2` is close to the exact energy because the
+perturbation theory is accurate, not because of error cancellation.
+
 ## Reproducing the tables
 
 ```bash
