@@ -64,6 +64,28 @@ The same run cost 152 s before the optimisation pass documented in
 `docs/engine_optimisation.md` (direct H assembly, partial selection, incremental
 diagonal, fused sigma/top-k, coefficient-weighted heat-bath threshold).
 
+## Comparison with a production CIPSI code
+
+`bench/qp2_crosscheck.py` builds a geometry, runs Quantum Package 2 as an **external
+process** (it is AGPL-3.0; no code from it is linked or redistributed here, and its output
+is only parsed), then runs this engine on the same integrals.
+
+Water dimer in 6-31G, 26 orbitals, 20 electrons, same machine, both codes on 6 threads:
+
+| | this repo (`engine128`) | Quantum Package 2 (CIPSI) |
+|:--|--:|--:|
+| wall time at ~0.1 mHa | **8.6 s** | 9 s |
+| determinants | 1,601 | 2,367 |
+| stochastic | no — same threshold always gives the same energy | yes, reports ±0.07 mHa |
+| deviation from the exact frontier | 0.15 mHa (threshold, smooth in eps) | 0.09–0.16 mHa, measured against this engine |
+| cost at 1 mHa | 5.8 s | — |
+| cost at 0 (exact frontier) | 15.8 s | — |
+
+The two codes agree on the second-order correction to 0.1–0.2 mHa at comparable
+determinant counts. The difference is in what the number means: a CIPSI error bar
+measures sampling noise, while the deviation measured here is the distance to the
+deterministic frontier sum, and it can be requested through `--target-mHa`.
+
 ## Benchmarks
 
 Determinant count at chemical accuracy (1.6 mHa), same integrals and stopping criterion
