@@ -6,6 +6,21 @@ A small, dependency-light selected-CI engine: it grows a determinant space from 
 reference by Slater–Condon couplings, selects external determinants by an importance weight,
 and stops when the variational energy is within a tolerance of a reference.
 
+Two engines live in this repository:
+
+| engine | what it is | cost at the accuracy you ask for |
+|:--|:--|:--|
+| `qcsel.fci_engine` (Python) | the original driver: four importance weights, determinant-count floor analysis, benchmark scripts | small systems, research |
+| **`qcsel.engine128` (C kernel)** | exact 128-bit selected CI: no sampling, deterministic second-order correction, threshold chosen from a target accuracy | water dimer/6-31G, 26 orbitals, 6 threads: **5.8 s at 1.0 mHa**, 8.6 s at 0.15 mHa, **15.8 s exact** |
+
+The 128-bit engine is the one to use when the answer has to be reproducible: the same
+threshold always gives the same energy, and the deviation from the exact frontier is a
+smooth function of the threshold, so it can be requested rather than measured.
+
+```bash
+python3 -m qcsel.cli --npz data/w4_g_adj.npz --target-mHa 0.15 --iters 9
+```
+
 Four weights are implemented and can be compared on the same run:
 
 | weight | definition |
