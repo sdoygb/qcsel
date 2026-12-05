@@ -60,6 +60,10 @@ determinants):
 | 1.0 mHa | 1.68e-5 | 0.689 mHa | 5.8 s |
 | exact (no threshold) | — | 0 | 15.8 s |
 
+*All wall times in this file were measured on one machine — a 6-core Intel iMac (2019),
+16 GB RAM, no GPU — with 6 OpenMP threads. They are quoted as orders of magnitude, not as
+a portable benchmark: a different core count or memory bandwidth will move them.*
+
 The same run cost 152 s before the optimisation pass documented in
 `docs/engine_optimisation.md` (direct H assembly, partial selection, incremental
 diagonal, fused sigma/top-k, coefficient-weighted heat-bath threshold).
@@ -80,6 +84,10 @@ Water dimer in 6-31G, 26 orbitals, 20 electrons, same machine, both codes on 6 t
 | deviation from the exact frontier | 0.15 mHa (threshold, smooth in eps) | 0.09–0.16 mHa, measured against this engine |
 | cost at 1 mHa | 5.8 s | — |
 | cost at 0 (exact frontier) | 15.8 s | — |
+
+*All wall times in this file were measured on one machine — a 6-core Intel iMac (2019),
+16 GB RAM, no GPU — with 6 OpenMP threads. They are quoted as orders of magnitude, not as
+a portable benchmark: a different core count or memory bandwidth will move them.*
 
 The two codes agree on the second-order correction to 0.1–0.2 mHa at comparable
 determinant counts. The difference is in what the number means: a CIPSI error bar
