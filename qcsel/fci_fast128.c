@@ -15,6 +15,7 @@
  */
 #include <stdint.h>
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 #ifdef _OPENMP
 #include <omp.h>
@@ -24,6 +25,9 @@
 
 typedef unsigned __int128 det_t;
 static double g_amp_thresh = 1e-14;   /* 热浴阈值（|H·c| 尺度） */
+static const double *g_qq = 0;        /* Schwarz 因子 Q_pq = sqrt(<pq|pq>) */
+static const double *g_est = 0;       /* 转置积分表：((i*m+j)*m+a)*m+b */
+void eng_set_qq(const double *q) { g_qq = q; }
 static const double *g_coef = 0;      /* 当前迭代的系数 */
 static inline double thr_of(long own) {
     if (!g_coef) return g_amp_thresh;
@@ -188,8 +192,9 @@ static void emit_conn(det_t det, const double *hs, const double *es,
                 for (int a2 = a1 + 1; a2 < nv; a2++) {
                     int a = vir[a1], b = vir[a2];
                     if (((i & 1) + (j & 1)) != ((a & 1) + (b & 1))) continue;
-                    double amp = es[(((size_t)a * m + b) * m + i) * m + j]
-                               - es[(((size_t)a * m + b) * m + j) * m + i];
+                    if (g_qq && g_qq[(size_t)a * m + b] * g_qq[(size_t)i * m + j] < amp_thr) continue;
+                    size_t ij = ((size_t)i * m + j) * (size_t)m * m;
+                    double amp = g_est[ij + (size_t)a * m + b] - g_est[ij + (size_t)b * m + a];
                     if (amp > -amp_thr && amp < amp_thr) continue;
                     det_t d = det;
                     int s = 0;
@@ -461,11 +466,12 @@ static void eng_reserve(Eng *e, long extra) {
 }
 
 static long eng_tab_insert_par(Eng *e, det_t mask, double diag) {
-    int s = (int)(hdet(mask) % (size_t)e->nsh);
+    size_t hv = hdet(mask);
+    int s = (int)(hv % (size_t)e->nsh);
     omp_set_lock(&e->shlk[s]);
     long *h = e->sh[s];
     size_t cap = e->shcap[s];
-    size_t j = hdet(mask) & (cap - 1);
+    size_t j = hv & (cap - 1);
     while (h[j]) {
         long idx = h[j] - 1;
         if (e->tab[idx] == mask) { omp_unset_lock(&e->shlk[s]); return idx; }
@@ -561,6 +567,24 @@ static void cb_eng(void *ctx, det_t mask, double amp, double diag, int is_diag) 
 
 Eng *eng_new(const double *hs, const double *es, int m) {
     Eng *e = (Eng *)calloc(1, sizeof(Eng));
+    {
+        double *q = (double *)malloc((size_t)m * m * sizeof(double));
+        for (int p = 0; p < m; p++)
+            for (int r = 0; r < m; r++) {
+                double v = es[(((size_t)p * m + r) * m + p) * m + r];
+                q[(size_t)p * m + r] = v > 0 ? sqrt(v) : 0.0;
+            }
+        g_qq = q;
+    }
+    {
+        size_t mm = (size_t)m * m;
+        double *t = (double *)malloc(mm * mm * sizeof(double));
+        for (size_t p = 0; p < mm; p++) {
+            const double *src = es + p * mm;
+            for (size_t r = 0; r < mm; r++) t[r * mm + p] = src[r];
+        }
+        g_est = t;
+    }
     e->m = m; e->hs = hs; e->es = es;
     double *ee = (double *)malloc((size_t)m * m * sizeof(double));
     build_ee(es, m, ee);
