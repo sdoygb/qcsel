@@ -17,8 +17,11 @@ import numpy as np
 from scipy.linalg import eigh as seigh
 from scipy.sparse.linalg import LinearOperator, eigsh
 
-HERE = __file__.rsplit('/', 1)[0]
-LIB = ctypes.CDLL(HERE + '/fci_fast128.dylib')
+import os as _os
+import sys as _sys
+HERE = _os.path.dirname(_os.path.abspath(__file__))
+_EXT = 'dylib' if _sys.platform == 'darwin' else 'so'
+LIB = ctypes.CDLL(_os.path.join(HERE, 'fci_fast128.' + _EXT))
 
 c_dblp = ctypes.POINTER(ctypes.c_double)
 c_u64p = ctypes.POINTER(ctypes.c_uint64)

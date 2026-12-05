@@ -13,8 +13,12 @@ jobs:
       - run: pip install numpy scipy
       - name: build C kernel
         run: cc -O3 -shared -fPIC -o qcsel/fci_fast.so qcsel/fci_fast.c
+      - name: build 128-bit kernel
+        run: cc -O3 -shared -fPIC -fopenmp -o qcsel/fci_fast128.so qcsel/fci_fast128.c -lm
       - name: smoke test
         run: python tests/test_smoke.py
+      - name: engine128 accuracy target
+        run: OMP_NUM_THREADS=2 python tests/test_target_accuracy.py
       - name: benchmarks
         run: python bench/run_benchmarks.py
       - name: table
