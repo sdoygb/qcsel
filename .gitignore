@@ -3,3 +3,11 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# large integral files (regenerate with the scripts in bench/)
+data/h2o_ccpvtz_mo.npz
+data/n2_ccpvdz_mo.npz
+data/c2h6_631g_mo.npz
+data/w4_d*.npz
+data/w4_g_dia.npz
+data/cp_*.npz

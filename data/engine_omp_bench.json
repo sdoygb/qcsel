@@ -1,0 +1,52 @@
+{
+ "baseline_note": "同一文件 data/w4_d01.npz，11 轮，V=1→2001，同一份 OpenMP 构建",
+ "threads_1_s": 170.7,
+ "threads_6_s": 101.0,
+ "speedup": 1.69,
+ "E_plus_PT2_V2001": -152.187127834,
+ "identical_results": true,
+ "profile_at_V1001": {
+  "add_sources_serial_6t_s": 4.67,
+  "eig_6t_s": 3.02,
+  "eig_1t_s": 7.21,
+  "sigma_one_6t_s": 0.097,
+  "sigma_one_1t_s": 0.233
+ },
+ "remaining_bottleneck": "eng_add_sources 的哈希插入（7.3M 次/轮）仍是串行",
+ "threads_6_sharded_s": 91.8,
+ "speedup_vs_1thread": 1.86,
+ "per_iteration_s": {
+  "V1001": 22,
+  "V1201": 30,
+  "V1401": 41,
+  "V1601": 54,
+  "V1801": 70,
+  "V2001": 88
+ },
+ "davidson_attempt": "自写 Davidson 用 48–57 次 matvec（ARPACK 31 次），已放弃",
+ "identical_after_all_changes": true,
+ "optimization_arc": {
+  "same_geometry_11iters_V2001": {
+   "original_s": 152.3,
+   "direct_H+eigsh_s": 66.6,
+   "partial_sort_s": 40.2,
+   "total_speedup": 3.79
+  },
+  "truncation": {
+   "S60": {
+    "s": 3.2,
+    "err_mHa": 8.32
+   },
+   "S250": {
+    "s": 7.6,
+    "err_mHa": 5.24
+   }
+  },
+  "qp2_reference": {
+   "s": 9,
+   "V": 2736,
+   "err_mHa": 0.068
+  },
+  "note": "截断同时作用在 PT2 与选择上，误差（5–8 mHa）大于固定 V 时的 2.9 mHa"
+ }
+}

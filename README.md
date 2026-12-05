@@ -21,6 +21,34 @@ The exact-gain selector solves
 
 by bisection in (−∞, e₀) on F(E) = dᵢ − E − Σₖ |bₖ|²/(eₖ − E), where b = Uᵀ H_{V,i}.
 
+
+## Exact 128-bit engine (`qcsel/engine128.py`, `qcsel/fci_fast128.c`)
+
+A second engine with a different design: every determinant mask is a 128-bit integer
+(up to 64 spatial orbitals), the frontier of connections is built **exactly** (no
+sampling), and the second-order correction is a deterministic sum. It is the reference
+side of the comparison, not a production code.
+
+    python3 -m qcsel.cli --npz data/w4_g_adj.npz --target-mHa 0.1 --iters 9
+
+The threshold `eps` is chosen from the requested accuracy by a measured square law
+(relative deviation ~ C·eps^2.07, C fixed after the first iteration), so the caller only
+states how accurate the answer has to be.
+
+Measured on the water dimer in 6-31G (26 orbitals, 20 electrons, 6 threads, V = 1601
+determinants):
+
+| target | eps chosen | measured deviation | wall time |
+|:--|--:|--:|--:|
+| 0.05 mHa | 3.95e-6 | 0.031 mHa | 10.4 s |
+| 0.2 mHa | 7.71e-6 | 0.153 mHa | 8.6 s |
+| 1.0 mHa | 1.68e-5 | 0.689 mHa | 5.8 s |
+| exact (no threshold) | — | 0 | 15.8 s |
+
+The same run cost 152 s before the optimisation pass documented in
+`docs/engine_optimisation.md` (direct H assembly, partial selection, incremental
+diagonal, fused sigma/top-k, coefficient-weighted heat-bath threshold).
+
 ## Benchmarks
 
 Determinant count at chemical accuracy (1.6 mHa), same integrals and stopping criterion
